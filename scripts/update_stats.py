@@ -11,15 +11,12 @@ import os
 import re
 import sys
 import urllib.request
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 import make_banner
 from actors import heart, hero
 from pixel import CYAN, GAME, GOLD, GREEN, GREY, INK, LIME, ROOT, SLATE, SLOT, WHITE, WIDTH, new, save, text, window
 
 USERNAME = "piyushshukla11"
-TIME_ZONE = "Asia/Kolkata"  # streaks count days here, not in the server's UTC
 ENGINES = [
     # repository, shown as, short name for the image files
     ("godotengine/godot", "GODOT", "godot"),
@@ -38,6 +35,7 @@ MAX_QUESTS = 8  # the newest ones; the counters still count them all
 MAX_CHARS = 34  # what fits on a quest line
 PER_LEVEL = 100  # one contribution = 1 XP
 README = ROOT / "README.md"
+RECORD = ROOT / "assets" / "best-streak.txt"
 START, END = "<!-- quests:start -->", "<!-- quests:end -->"
 
 
@@ -64,7 +62,7 @@ def fetch(token):
     req = urllib.request.Request(
         "https://api.github.com/graphql",
         data=json.dumps({"query": query()}).encode(),
-        headers={"Authorization": f"Bearer {token}", "User-Agent": "profile-stats", "Time-Zone": TIME_ZONE},
+        headers={"Authorization": f"Bearer {token}", "User-Agent": "profile-stats"},
     )
     with urllib.request.urlopen(req, timeout=20) as resp:
         body = json.load(resp)
@@ -73,13 +71,13 @@ def fetch(token):
     return body["data"]
 
 
-def streaks(days, today):
-    """(current, longest) runs of days with contributions. An empty today doesn't end a streak yet."""
+def streaks(days):
+    """(current, longest) runs of days with contributions. The last day is today: empty, it doesn't end a streak yet."""
     longest = run = 0
     for _, count in days:
         run = run + 1 if count else 0
         longest = max(longest, run)
-    if days and days[-1][0] >= today.isoformat() and days[-1][1] == 0:
+    if days and days[-1][1] == 0:
         days = days[:-1]
     current = 0
     for _, count in reversed(days):
@@ -87,6 +85,14 @@ def streaks(days, today):
             break
         current += 1
     return current, longest
+
+
+def record(longest):
+    """The best streak ever seen. GitHub only returns one year, and it moves contributions made around
+    midnight between days from one request to the next, so the best is kept in a file."""
+    best = max(longest, int(RECORD.read_text()) if RECORD.exists() else 0)
+    RECORD.write_text(f"{best}\n")
+    return best
 
 
 def shorten(title):
@@ -214,7 +220,8 @@ def main():
         print(f"{repo}: merged={merged} open={opened}")
     calendar = data["user"]["contributionsCollection"]["contributionCalendar"]
     days = [(d["date"], d["contributionCount"]) for w in calendar["weeks"] for d in w["contributionDays"]]
-    current, longest = streaks(days, datetime.now(ZoneInfo(TIME_ZONE)).date())
+    current, longest = streaks(days)
+    longest = record(longest)
     merged = data["user"]["pullRequests"]["totalCount"]
     save_file(calendar["totalContributions"], merged, current, longest)
     make_banner.main(calendar["totalContributions"] // PER_LEVEL, done, done + active)
