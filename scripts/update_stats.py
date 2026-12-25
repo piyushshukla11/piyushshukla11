@@ -11,13 +11,15 @@ import os
 import re
 import sys
 import urllib.request
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import make_banner
 from actors import heart, hero
 from pixel import CYAN, GAME, GOLD, GREEN, GREY, INK, LIME, ROOT, SLATE, SLOT, WHITE, WIDTH, new, save, text, window
 
 USERNAME = "piyushshukla11"
+TIME_ZONE = "Asia/Kolkata"  # streaks count days here, not in the server's UTC
 ENGINES = [
     # repository, shown as, short name for the image files
     ("godotengine/godot", "GODOT", "godot"),
@@ -62,7 +64,7 @@ def fetch(token):
     req = urllib.request.Request(
         "https://api.github.com/graphql",
         data=json.dumps({"query": query()}).encode(),
-        headers={"Authorization": f"Bearer {token}", "User-Agent": "profile-stats"},
+        headers={"Authorization": f"Bearer {token}", "User-Agent": "profile-stats", "Time-Zone": TIME_ZONE},
     )
     with urllib.request.urlopen(req, timeout=20) as resp:
         body = json.load(resp)
@@ -212,7 +214,7 @@ def main():
         print(f"{repo}: merged={merged} open={opened}")
     calendar = data["user"]["contributionsCollection"]["contributionCalendar"]
     days = [(d["date"], d["contributionCount"]) for w in calendar["weeks"] for d in w["contributionDays"]]
-    current, longest = streaks(days, date.today())
+    current, longest = streaks(days, datetime.now(ZoneInfo(TIME_ZONE)).date())
     merged = data["user"]["pullRequests"]["totalCount"]
     save_file(calendar["totalContributions"], merged, current, longest)
     make_banner.main(calendar["totalContributions"] // PER_LEVEL, done, done + active)
