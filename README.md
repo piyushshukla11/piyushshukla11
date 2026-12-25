@@ -1,70 +1,43 @@
-<div align="center">
-  <a href="https://zogratis.vercel.app" title="Visit Portfolio — zogratis.vercel.app">
-    <picture>
-      <source type="image/webp" srcset="https://raw.githubusercontent.com/piyushshukla11/piyushshukla11/main/assets/banner.webp">
-      <img src="https://raw.githubusercontent.com/piyushshukla11/piyushshukla11/main/assets/banner.gif" alt="I push pixels until they push back" width="100%">
-    </picture>
-  </a>
-</div>
+<a href="https://zogratis.vercel.app"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/piyushshukla11/piyushshukla11/main/assets/game/banner.png"><img src="./assets/game/banner.webp" alt="Pixel art game screen. Piyush, game dev, pushes a blue pixel across a moonlit field until it wakes up and pushes back. Title: I push pixels until they push back." width="100%"></picture></a>
 
-<br/>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/piyushshukla11/piyushshukla11/main/assets/game/dialogue.png"><img src="./assets/game/dialogue.webp" alt="Hey! I'm Piyush, a game dev. I like finding out how things work, from the ground up. Lately that means digging in game engines and sending fixes back. My one rule: keep building." width="100%"></picture>
 
-<img src="./assets/headers/header_about.png" alt="About Me" width="340" />
-
-<div align="center">
-  <img src="./assets/about_bio.png" alt="About Me: Keep on building is my core philosophy. Software developer focused on Game Development, Cybersecurity, and Web Development, always looking to understand how systems work from the ground up." width="100%" />
-</div>
-
-<br/>
-
-<img src="./assets/headers/header_socials.png" alt="Channels" width="340" />
-
-<p>
-  <a href="https://zogratis.vercel.app"><img src="https://img.shields.io/badge/PORTFOLIO-38BDF8?style=flat-square&logo=vercel&logoColor=black" alt="Portfolio"/></a>
-  <a href="https://linkedin.com/in/piyush-shukla-dev"><img src="https://img.shields.io/badge/LINKEDIN-0077B5?style=flat-square&logo=linkedin&logoColor=white" alt="LinkedIn"/></a>
-  <a href="https://x.com/Piyush_K_Shukla"><img src="https://img.shields.io/badge/X-0f172a?style=flat-square&logo=x&logoColor=white" alt="X"/></a>
-  <a href="mailto:piyushshukla775314@gmail.com"><img src="https://img.shields.io/badge/EMAIL-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Email"/></a>
-  <a href="https://leetcode.com/u/zogratis_775314/"><img src="https://img.shields.io/badge/LEETCODE-FFA116?style=flat-square&logo=leetcode&logoColor=black" alt="LeetCode"/></a>
+<p align="center">
+  <a href="https://zogratis.vercel.app"><img src="./assets/game/btn-portfolio.png" alt="Portfolio" width="31%"></a>
+  <a href="https://linkedin.com/in/piyush-shukla-dev"><img src="./assets/game/btn-linkedin.png" alt="LinkedIn" width="31%"></a>
+  <a href="mailto:piyushshukla775314@gmail.com"><img src="./assets/game/btn-email.png" alt="Email" width="31%"></a>
+  <a href="https://x.com/Piyush_K_Shukla"><img src="./assets/game/btn-x.png" alt="X" width="31%"></a>
+  <a href="https://leetcode.com/u/zogratis_775314/"><img src="./assets/game/btn-leetcode.png" alt="LeetCode" width="31%"></a>
 </p>
 
-<br/>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/piyushshukla11/piyushshukla11/main/assets/game/inventory.png"><img src="./assets/game/inventory.webp" alt="Inventory: Unity, C#, Three.js, Blender, C, Java, Kotlin, Python, JavaScript, React, MySQL, Git" width="100%"></picture>
 
-<img src="./assets/headers/header_tech.png" alt="Tech Stack" width="340" />
+<img src="./assets/game/sign-quests.png" alt="Quest log: open-source engine contributions" width="100%">
 
-<p>
-  <img src="https://img.shields.io/badge/C-00599C?style=flat-square&logo=c&logoColor=white" alt="C" />
-  <img src="https://img.shields.io/badge/C%23-239120?style=flat-square&logo=csharp&logoColor=white" alt="C#" />
-  <img src="https://img.shields.io/badge/JAVA-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java" />
-  <img src="https://img.shields.io/badge/PYTHON-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/JAVASCRIPT-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript" />
-  <img src="https://img.shields.io/badge/KOTLIN-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
-  <img src="https://img.shields.io/badge/REACT-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React" />
-  <img src="https://img.shields.io/badge/BLENDER-E87D0D?style=flat-square&logo=blender&logoColor=white" alt="Blender" />
-  <img src="https://img.shields.io/badge/UNITY-000000?style=flat-square&logo=unity&logoColor=white" alt="Unity" />
-  <img src="https://img.shields.io/badge/MYSQL-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
-  <img src="https://img.shields.io/badge/GIT-F05032?style=flat-square&logo=git&logoColor=white" alt="Git" />
+<p align="center">
+  <a href="https://github.com/godotengine/godot/pulls?q=is%3Apr+author%3Apiyushshukla11"><img src="./assets/game/count-godot.png" alt="Godot pull requests: merged and open, counted daily" width="49%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pulls?q=is%3Apr+author%3Apiyushshukla11"><img src="./assets/game/count-terasology.png" alt="Terasology pull requests: merged and open, counted daily" width="49%"></a>
 </p>
 
-<br/>
+<!-- quests:start -->
+<p>
+  <a href="https://github.com/godotengine/godot/pull/126486"><img src="./assets/game/quest-godot-126486.png" alt="Godot #126486: Fixed failing Android builds" width="100%"></a>
+  <a href="https://github.com/godotengine/godot/pull/126819"><img src="./assets/game/quest-godot-126819.png" alt="Godot #126819: Fix backspace in Android fields" width="100%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5419"><img src="./assets/game/quest-terasology-5419.png" alt="Terasology #5419: Fixed entity links after loading" width="100%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5420"><img src="./assets/game/quest-terasology-5420.png" alt="Terasology #5420: Fixed errors when Discord is off" width="100%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5421"><img src="./assets/game/quest-terasology-5421.png" alt="Terasology #5421: Fix chunk order for new regions" width="100%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5422"><img src="./assets/game/quest-terasology-5422.png" alt="Terasology #5422: Load the nearest chunks first" width="100%"></a>
+</p>
+<!-- quests:end -->
 
-<img src="./assets/headers/header_stats.png" alt="GitHub Metrics" width="340" />
+<img src="./assets/game/sign-save.png" alt="Save file" width="100%">
 
-<div align="center">
-  <img src="./assets/stats/pixel_github_stats.png" alt="Pixel GitHub Stats" width="100%" />
-</div>
+<img src="./assets/game/save-file.png" alt="Level, contributions in the last year, merged pull requests, current streak and best streak. Updated daily." width="100%">
 
-<br/>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/piyushshukla11/piyushshukla11/main/assets/game/campfire.png"><img src="./assets/game/campfire.webp" alt="Piyush codes by a campfire while the blue pixel sleeps by the fire. Game saved." width="100%"></picture>
 
-<div align="center">
-  <img src="./assets/stats/pixel_language_stats.png" alt="Pixel Language Breakdown" width="100%" />
-</div>
-
-<div align="center">
-  <a href="https://nomlings.cc/badge" title="Pixel commit pet"><img src="https://nomlings.cc/badge/piyushshukla11" alt="Pixel Commit Pet" /></a>
-</div>
-
----
-
-<div align="center">
-  <a href="https://github.com/piyushshukla11"><img src="https://komarev.com/ghpvc/?username=piyushshukla11&color=38bdf8&style=flat-square&label=PIXEL+VISITS" alt="Visitor Count" /></a>
-</div>
+<p align="center">
+  <a href="https://nomlings.cc/badge" title="Pixel commit pet"><img src="https://nomlings.cc/badge/piyushshukla11" alt="Pixel commit pet"></a>
+  <br><br>
+  <a href="https://github.com/piyushshukla11"><img src="https://komarev.com/ghpvc/?username=piyushshukla11&color=38bdf8&style=flat-square&label=PIXEL+VISITS" alt="Visitor count"></a>
+</p>

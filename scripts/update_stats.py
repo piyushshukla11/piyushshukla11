@@ -1,587 +1,223 @@
 #!/usr/bin/env python3
-"""
-Automated GitHub Profile Stats Updater
-Fetches real-time GitHub metrics and updates assets/stats/pixel_github_stats.png
+"""Refreshes everything live on the profile: banner, pull request counters, quest log and save file.
+
+Runs daily in Actions. Pull requests are found automatically: a new one in any repository listed in
+ENGINES becomes a quest, and the list between the quest markers in README.md is rewritten to match.
 """
 
+import html
+import json
 import os
 import re
 import sys
-import json
 import urllib.request
-import numpy as np
-from PIL import Image
+from datetime import date
+
+import make_banner
+from actors import heart, hero
+from pixel import CYAN, GAME, GOLD, GREEN, GREY, INK, LIME, ROOT, SLATE, SLOT, WHITE, WIDTH, new, save, text, window
 
 USERNAME = "piyushshukla11"
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-REPO_ROOT = os.path.dirname(SCRIPT_DIR)
-STATS_IMG_PATH = os.path.join(REPO_ROOT, "assets", "stats", "pixel_github_stats.png")
-
-# --- COLOR DEFINITIONS ---
-BG_LEFT = np.array([10, 15, 26, 252], dtype=np.uint8)
-BG_BOX = np.array([15, 23, 42, 255], dtype=np.uint8)
-
-COLOR_GREEN = np.array([74, 222, 128, 255], dtype=np.uint8)
-COLOR_CYAN = np.array([56, 189, 248, 255], dtype=np.uint8)
-COLOR_PINK = np.array([244, 114, 182, 255], dtype=np.uint8)
-COLOR_LIGHTBLUE = np.array([147, 197, 253, 255], dtype=np.uint8)
-COLOR_ORANGE = np.array([251, 146, 60, 255], dtype=np.uint8)
-COLOR_PURPLE = np.array([168, 85, 247, 255], dtype=np.uint8)
-COLOR_SUBTEXT = np.array([254, 240, 138, 255], dtype=np.uint8)
-
-# --- 19-ROW BITMAP FONT FOR LEFT STATS ---
-# Height 19 rows, defined with '#' and ' '
-GLYPH_DEFS = {
-    '0': [
-        "      #######      ",
-        "      #######      ",
-        "      #######      ",
-        "   ##      #####   ",
-        "   ##      #####   ",
-        "   ##      #####   ",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "   #####      ##   ",
-        "   #####      ##   ",
-        "      #######      ",
-        "      #######      ",
-    ],
-    '1': [
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "   #######      ",
-        "   #######      ",
-        "   #######      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "################",
-        "################",
-    ],
-    '2': [
-        "   #############   ",
-        "   #############   ",
-        "   #############   ",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "           ########",
-        "           ########",
-        "           ########",
-        "      ##########   ",
-        "      ##########   ",
-        "      ########     ",
-        "   ##########      ",
-        "   ##########      ",
-        "   #####           ",
-        "########           ",
-        "########           ",
-        "###################",
-        "###################",
-    ],
-    '3': [
-        "   ################",
-        "   ################",
-        "   ################",
-        "           #####   ",
-        "           #####   ",
-        "           #####   ",
-        "         ####      ",
-        "         ####      ",
-        "         ####      ",
-        "      ##########   ",
-        "      ##########   ",
-        "              #####",
-        "              #####",
-        "              #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "   #############   ",
-        "   #############   ",
-    ],
-    '4': [
-        "         #######   ",
-        "         #######   ",
-        "         #######   ",
-        "      ##########   ",
-        "      ##########   ",
-        "      ##########   ",
-        "   #####   #####   ",
-        "   #####   #####   ",
-        "   ###     #####   ",
-        "#####      #####   ",
-        "#####      #####   ",
-        "######     ######  ",
-        "###################",
-        "###################",
-        "           #####   ",
-        "           #####   ",
-        "           #####   ",
-        "           #####   ",
-        "           #####   ",
-    ],
-    '5': [
-        "################   ",
-        "################   ",
-        "################   ",
-        "#####              ",
-        "#####              ",
-        "#####              ",
-        "################   ",
-        "################   ",
-        "###################",
-        "              #####",
-        "              #####",
-        "              #####",
-        "              #####",
-        "              #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "   #############   ",
-        "   #############   ",
-    ],
-    '6': [
-        "      ##########   ",
-        "      ##########   ",
-        "      ##########   ",
-        "   #####           ",
-        "   #####           ",
-        "   #####           ",
-        "#####              ",
-        "#####              ",
-        "#####              ",
-        "################   ",
-        "################   ",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "   #############   ",
-        "   #############   ",
-    ],
-    '7': [
-        "###################",
-        "###################",
-        "###################",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "           #####   ",
-        "           #####   ",
-        "           #####   ",
-        "        ######     ",
-        "        ######     ",
-        "      ########     ",
-        "      #####        ",
-        "      #####        ",
-        "      #####        ",
-        "      #####        ",
-        "      #####        ",
-        "      #####        ",
-        "      #####        ",
-    ],
-    '8': [
-        "      ##########   ",
-        "      ##########   ",
-        "      ##########   ",
-        "   #####         ##",
-        "   #####         ##",
-        "   #####         ##",
-        "   ########      ##",
-        "   ########      ##",
-        "   ########      ##",
-        "      ##########   ",
-        "      ##########   ",
-        "   ################",
-        "   ##       #######",
-        "   ##       #######",
-        "   ##       #######",
-        "   ##         #####",
-        "   ##         #####",
-        "################   ",
-        "################   ",
-    ],
-    '9': [
-        "   #############   ",
-        "   #############   ",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "#####         #####",
-        "   ################",
-        "   ################",
-        "              #####",
-        "              #####",
-        "              #####",
-        "           #####   ",
-        "           #####   ",
-        "           #####   ",
-        "   ##########      ",
-        "   ##########      ",
-        "   ##########      ",
-    ],
-    '+': [
-        "                ",
-        "                ",
-        "                ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "     ######     ",
-        "################",
-        "################",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "      ####      ",
-        "                ",
-        "                ",
-    ],
-    '(': [
-        "     #####",
-        "     #####",
-        "     #####",
-        "   ####   ",
-        "   ####   ",
-        "   ####   ",
-        "#####     ",
-        "#####     ",
-        "#####     ",
-        "#####     ",
-        "#####     ",
-        "#####     ",
-        "#####     ",
-        "#####     ",
-        "#####     ",
-        "   ####   ",
-        "   ####   ",
-        "     #####",
-        "     #####",
-    ],
-    ')': [
-        "#####     ",
-        "#####     ",
-        "#####     ",
-        "   #####  ",
-        "   #####  ",
-        "   #####  ",
-        "      ####",
-        "      ####",
-        "      ####",
-        "      ####",
-        "      ####",
-        "      ####",
-        "      ####",
-        "      ####",
-        "      ####",
-        "   #####  ",
-        "   #####  ",
-        "#####     ",
-        "#####     ",
-    ],
-    '-': [
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-        "################",
-        "################",
-        "################",
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-        "                ",
-    ],
-    ' ': [
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-        "           ",
-    ]
+ENGINES = [
+    # repository, shown as, short name for the image files
+    ("godotengine/godot", "GODOT", "godot"),
+    ("MovingBlocks/Terasology", "TERASOLOGY", "terasology"),
+]
+# Nicer wording for some quests. Any pull request not listed here uses its own title, shortened.
+TITLES = {
+    ("godot", 126486): "Fixed failing Android builds",
+    ("godot", 126819): "Fix backspace in Android fields",
+    ("terasology", 5419): "Fixed entity links after loading",
+    ("terasology", 5420): "Fixed errors when Discord is off",
+    ("terasology", 5421): "Fix chunk order for new regions",
+    ("terasology", 5422): "Load the nearest chunks first",
 }
+MAX_QUESTS = 8  # the newest ones; the counters still count them all
+MAX_CHARS = 34  # what fits on a quest line
+PER_LEVEL = 100  # one contribution = 1 XP
+README = ROOT / "README.md"
+START, END = "<!-- quests:start -->", "<!-- quests:end -->"
 
-GLYPHS = {k: np.array([[c == '#' for c in row] for row in rows], dtype=bool) for k, rows in GLYPH_DEFS.items()}
 
-# --- BIG DIGITS FOR 'XX DAYS' (42x40) ---
-def make_big_digit(d):
-    grid = np.zeros((42, 40), dtype=bool)
-    if d in (0, 2, 3, 5, 6, 7, 8, 9):
-        grid[0:6, 4:34] = True # top
-    if d in (2, 3, 4, 5, 6, 8, 9):
-        grid[18:24, 4:34] = True # mid
-    if d in (0, 2, 3, 5, 6, 8, 9):
-        grid[36:42, 4:34] = True # bot
-    if d in (0, 4, 5, 6, 8, 9):
-        grid[6:18, 0:10] = True # upper left
-    if d in (0, 2, 3, 4, 7, 8, 9):
-        grid[6:18, 28:40] = True # upper right
-    if d in (0, 2, 6, 8):
-        grid[24:36, 0:10] = True # lower left
-    if d in (0, 3, 4, 5, 6, 7, 8, 9):
-        grid[24:36, 28:40] = True # lower right
-    if d == 1:
-        grid[0:6, 4:18] = True
-        grid[6:36, 14:26] = True
-        grid[36:42, 4:36] = True
-    return grid
+def query():
+    searches = "\n".join(
+        f"""{state}{i}: search(type: ISSUE, first: 50, query: "repo:{repo} author:{USERNAME} type:pr is:{state} sort:created-desc") {{
+          issueCount nodes {{ ... on PullRequest {{ number title state url }} }}
+        }}"""
+        for i, (repo, _, _) in enumerate(ENGINES)
+        for state in ("merged", "open")
+    )
+    return f"""{{
+      user(login: "{USERNAME}") {{
+        pullRequests(states: MERGED) {{ totalCount }}
+        contributionsCollection {{ contributionCalendar {{
+          totalContributions weeks {{ contributionDays {{ date contributionCount }} }}
+        }} }}
+      }}
+      {searches}
+    }}"""
 
-# --- SMALL 14-ROW FONT FOR SUBTEXT ---
-def make_small_digit(d):
-    grid = np.zeros((14, 14), dtype=bool)
-    if d in (0, 2, 3, 5, 6, 7, 8, 9):
-        grid[0:2, 2:12] = True
-    if d in (2, 3, 4, 5, 6, 8, 9):
-        grid[6:8, 2:12] = True
-    if d in (0, 2, 3, 5, 6, 8, 9):
-        grid[12:14, 2:12] = True
-    if d in (0, 4, 5, 6, 8, 9):
-        grid[2:6, 0:4] = True
-    if d in (0, 1, 2, 3, 4, 7, 8, 9):
-        grid[2:6, 10:14] = True
-    if d in (0, 2, 6, 8):
-        grid[8:12, 0:4] = True
-    if d in (0, 1, 3, 4, 5, 6, 7, 8, 9):
-        grid[8:12, 10:14] = True
-    if d == 1:
-        grid[0:2, 4:10] = True
-        grid[2:12, 6:10] = True
-        grid[12:14, 2:14] = True
-    return grid
 
-# Helper to paste glyph
-def paste_glyph(target, y, x, glyph, color, bg):
-    h, w = glyph.shape
-    for r in range(h):
-        for c in range(w):
-            if glyph[r, c]:
-                target[y+r, x+c] = color
-            elif bg is not None:
-                target[y+r, x+c] = bg
+def fetch(token):
+    req = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": query()}).encode(),
+        headers={"Authorization": f"Bearer {token}", "User-Agent": "profile-stats"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        body = json.load(resp)
+    if body.get("errors"):
+        raise RuntimeError(body["errors"])
+    return body["data"]
 
-# --- DATA FETCHING ---
-def fetch_json(url, token=None):
-    headers = {"User-Agent": "Mozilla/5.0"}
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    req = urllib.request.Request(url, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            return json.loads(resp.read().decode())
-    except Exception as e:
-        print(f"Warning fetching {url}: {e}")
-        return None
 
-def fetch_streak_stats(username):
-    headers = {"User-Agent": "Mozilla/5.0"}
-    url = f"https://streak-stats.demolab.com/?user={username}"
-    req = urllib.request.Request(url, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            svg = resp.read().decode("utf-8")
-            texts = [t.strip() for t in re.findall(r"<text[^>]*>([^<]+)</text>", svg) if t.strip()]
-            if len(texts) >= 8:
-                contribs = int(texts[0].replace(",", ""))
-                streak = int(texts[5].replace(",", ""))
-                dates = texts[4].upper()
-                longest = int(texts[6].replace(",", ""))
-                return {
-                    "contributions": contribs,
-                    "streak": streak,
-                    "streak_dates": dates,
-                    "longest_streak": longest
-                }
-    except Exception as e:
-        print(f"Warning fetching streak stats: {e}")
-    return None
+def streaks(days, today):
+    """(current, longest) runs of days with contributions. An empty today doesn't end a streak yet."""
+    longest = run = 0
+    for _, count in days:
+        run = run + 1 if count else 0
+        longest = max(longest, run)
+    if days and days[-1][0] >= today.isoformat() and days[-1][1] == 0:
+        days = days[:-1]
+    current = 0
+    for _, count in reversed(days):
+        if not count:
+            break
+        current += 1
+    return current, longest
+
+
+def shorten(title):
+    """'fix(world): sort chunks by distance (#5361)' -> 'Sort chunks by distance'"""
+    t = re.sub(r"^\w+(\([^)]*\))?!?:\s*", "", title)
+    t = re.sub(r"\s*\(#\d+\)\s*$", "", t)
+    t = " ".join(re.sub(r"[^ -~]", "", t).split())  # the pixel font only covers plain characters
+    t = t[:1].upper() + t[1:]
+    if len(t) > MAX_CHARS:
+        t = t[: MAX_CHARS - 1].rsplit(" ", 1)[0].rstrip(" ,.:;-") + ".."
+    return t
+
+
+def find_quests(data):
+    """Merged and open pull requests, newest MAX_QUESTS, grouped by engine, oldest first."""
+    found = []
+    for i, (_, engine, short) in enumerate(ENGINES):
+        prs = {pr["number"]: pr for state in ("merged", "open") for pr in data[f"{state}{i}"]["nodes"]}
+        for number in sorted(prs, reverse=True)[:MAX_QUESTS]:
+            pr = prs[number]
+            what = TITLES.get((short, number)) or shorten(pr["title"])
+            found.append({"rank": i, "image": f"quest-{short}-{number}", "engine": engine, "number": number, "what": what, "state": pr["state"], "url": pr["url"]})
+    share = max(1, MAX_QUESTS // len(ENGINES))  # if there are too many, every engine keeps some
+    while len(found) > MAX_QUESTS:
+        sizes = [sum(q["rank"] == i for q in found) for i in range(len(ENGINES))]
+        most = max((i for i in range(len(ENGINES)) if sizes[i] > share), key=lambda i: sizes[i])
+        found.remove(min((q for q in found if q["rank"] == most), key=lambda q: q["number"]))
+    return sorted(found, key=lambda q: (q["rank"], q["number"]))
+
+
+def write_readme(quests):
+    page = README.read_text(encoding="utf-8")
+    if page.count(START) != 1 or page.count(END) != 1:
+        raise RuntimeError("quest markers missing from README.md")
+    rows = "\n".join(
+        f'  <a href="{html.escape(q["url"])}"><img src="./assets/game/{q["image"]}.png" '
+        f'alt="{html.escape(q["engine"].title())} #{q["number"]}: {html.escape(q["what"])}" width="100%"></a>'
+        for q in quests
+    )
+    head, rest = page.split(START)
+    tail = rest.split(END)[1]
+    README.write_text(f"{head}{START}\n<p>\n{rows}\n</p>\n{END}{tail}", encoding="utf-8")
+
+
+def quest(name, engine, number, what, state):
+    label, color = {"MERGED": ("COMPLETE", LIME), "OPEN": ("ACTIVE", GOLD)}.get(state, ("CLOSED", GREY))
+    im, d = new(WIDTH, 36)
+    window(d, 0, 0, WIDTH, 36)
+    d.rectangle((9, 9, 26, 26), fill=INK)
+    d.rectangle((10, 10, 25, 25), fill=SLOT)
+    if state == "MERGED":
+        for k in range(4):
+            d.rectangle((13 + k, 17 + k, 14 + k, 18 + k), fill=GREEN)
+        for k in range(6):
+            d.rectangle((16 + k, 20 - k, 17 + k, 21 - k), fill=LIME)
+    else:
+        d.rectangle((16, 12, 19, 19), fill=color)
+        d.rectangle((16, 21, 19, 23), fill=color)
+    text(d, 34, 8, engine, WHITE)
+    text(d, 34 + len(engine) * 8 + 8, 8, f"#{number}", GREY)
+    text(d, WIDTH - 10 - len(label) * 8, 8, label, color)
+    text(d, 34, 21, what, CYAN)
+    save(im, name)
+
+
+def counter(name, engine, merged, opened):
+    im, d = new(156, 60)
+    window(d, 0, 0, 156, 60)
+    text(d, (156 - len(engine) * 8) // 2, 8, engine, WHITE)
+    for x, value, label, color in ((9, merged, "MERGED", LIME), (80, opened, "OPEN", GOLD)):
+        d.rectangle((x, 20, x + 66, 51), fill=INK)
+        d.rectangle((x + 1, 21, x + 65, 50), fill=SLOT)
+        digits = f"{value:02}"
+        text(d, x + 1 + (66 - len(digits) * 16) // 2, 23, digits, color, big=True)
+        text(d, x + 1 + (66 - len(label) * 8) // 2, 41, label, GREY)
+    save(im, name)
+
+
+def save_file(total, merged, current, longest):
+    level, xp = divmod(total, PER_LEVEL)
+    im, d = new(WIDTH, 70)
+    window(d, 0, 0, WIDTH, 70)
+    d.rectangle((9, 9, 46, 60), fill=INK)
+    d.rectangle((10, 10, 45, 59), fill=SLOT)
+    im.alpha_composite(hero("idle", 1), (13, 14))
+    for i in range(3):
+        heart(im, 15 + i * 9, 50)
+    text(d, 54, 10, "PIYUSH", WHITE)
+    text(d, WIDTH - 10 - 8 * len(f"LV {level}"), 10, f"LV {level}", GOLD)
+    d.rectangle((54, 22, 309, 30), fill=INK)
+    d.rectangle((55, 23, 308, 29), fill=SLOT)
+    if xp:
+        end = 55 + round(253 * xp / PER_LEVEL)
+        d.rectangle((55, 23, end, 29), fill=GREEN)
+        d.rectangle((55, 23, end, 24), fill=LIME)
+    for x in range(55 + 25, 308, 25):
+        d.line((x, 23, x, 29), fill=INK)
+    rows = [("CONTRIBS", f"{total:,}"), ("STREAK", str(current)), ("MERGED PRS", f"{merged:,}"), ("BEST STREAK", str(longest))]
+    for i, (label, value) in enumerate(rows):
+        x, y = 54 + i % 2 * 134, 38 + i // 2 * 13
+        text(d, x, y, label, GREY)
+        text(d, x + 122 - 8 * len(value), y, value, WHITE)
+    d.line((181, 37, 181, 58), fill=SLATE)
+    save(im, "save-file")
+
 
 def main():
     token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        sys.exit("GITHUB_TOKEN is not set")
+    data = fetch(token)  # if this fails the job stops and yesterday's images stay up
+    quests = find_quests(data)
+    for q in quests:
+        quest(q["image"], q["engine"], q["number"], q["what"], q["state"])
+    keep = {f"{q['image']}.png" for q in quests}
+    for old in GAME.glob("quest-*.png"):
+        if old.name not in keep:
+            old.unlink()
+    write_readme(quests)
+    done = active = 0
+    for i, (repo, engine, short) in enumerate(ENGINES):
+        merged, opened = data[f"merged{i}"]["issueCount"], data[f"open{i}"]["issueCount"]
+        counter(f"count-{short}", engine, merged, opened)
+        done, active = done + merged, active + opened
+        print(f"{repo}: merged={merged} open={opened}")
+    calendar = data["user"]["contributionsCollection"]["contributionCalendar"]
+    days = [(d["date"], d["contributionCount"]) for w in calendar["weeks"] for d in w["contributionDays"]]
+    current, longest = streaks(days, date.today())
+    merged = data["user"]["pullRequests"]["totalCount"]
+    save_file(calendar["totalContributions"], merged, current, longest)
+    make_banner.main(calendar["totalContributions"] // PER_LEVEL, done, done + active)
+    print(f"contributions={calendar['totalContributions']} merged={merged} streak={current} best={longest}")
 
-    print(f"Fetching GitHub stats for @{USERNAME}...")
-    user_data = fetch_json(f"https://api.github.com/users/{USERNAME}", token)
-    repos_count = user_data.get("public_repos", 19) if user_data else 19
-
-    prs_data = fetch_json(f"https://api.github.com/search/issues?q=author:{USERNAME}+type:pr", token)
-    prs_count = prs_data.get("total_count", 44) if prs_data else 44
-
-    issues_data = fetch_json(f"https://api.github.com/search/issues?q=author:{USERNAME}+type:issue", token)
-    issues_count = issues_data.get("total_count", 3) if issues_data else 3
-
-    streak_info = fetch_streak_stats(USERNAME)
-    if not streak_info:
-        print("Using fallback streak defaults")
-        streak_info = {
-            "contributions": 478,
-            "streak": 18,
-            "streak_dates": "NOV 11 - NOV 28",
-            "longest_streak": 18
-        }
-
-    contributions = streak_info["contributions"]
-    current_streak = streak_info["streak"]
-    streak_dates = streak_info["streak_dates"]
-    longest_streak = streak_info["longest_streak"]
-
-    print("--- Stats Collected ---")
-    print(f"  Contributions:  {contributions}")
-    print(f"  Repositories:   {repos_count}")
-    print(f"  Pull Requests:  {prs_count}")
-    print(f"  Total Issues:   {issues_count}")
-    print(f"  Current Streak: {current_streak} ({streak_dates})")
-    print(f"  Longest Streak: {longest_streak}")
-
-    # Load image
-    if not os.path.exists(STATS_IMG_PATH):
-        print(f"Error: {STATS_IMG_PATH} not found!")
-        sys.exit(1)
-
-    im = Image.open(STATS_IMG_PATH).convert("RGBA")
-    arr = np.array(im)
-
-    # 1. TOTAL COMMITS: f"{contributions}+"
-    commits_str = f"{contributions}+"
-    arr[158:177, 70:200] = BG_LEFT
-    curr_x = 70
-    for char in commits_str:
-        if char in GLYPHS:
-            g = GLYPHS[char]
-            paste_glyph(arr, 158, curr_x, g, COLOR_GREEN, BG_LEFT)
-            curr_x += g.shape[1] + (3 if char == '1' else 6)
-
-    # 2. REPOSITORIES: f"{repos_count}"
-    repos_str = str(repos_count)
-    arr[258:277, 70:150] = BG_LEFT
-    curr_x = 73 if repos_str.startswith('1') else 70
-    for char in repos_str:
-        if char in GLYPHS:
-            g = GLYPHS[char]
-            paste_glyph(arr, 258, curr_x, g, COLOR_CYAN, BG_LEFT)
-            curr_x += g.shape[1] + (3 if char == '1' else 6)
-
-    # 3. PULL REQUESTS: f"{prs_count}"
-    prs_str = str(prs_count)
-    arr[358:377, 70:150] = BG_LEFT
-    curr_x = 73 if prs_str.startswith('1') else 70
-    for char in prs_str:
-        if char in GLYPHS:
-            g = GLYPHS[char]
-            paste_glyph(arr, 358, curr_x, g, COLOR_PINK, BG_LEFT)
-            curr_x += g.shape[1] + (3 if char == '1' else 6)
-
-    # 4. TOTAL ISSUES: f"{issues_count}"
-    issues_str = str(issues_count)
-    arr[458:477, 70:150] = BG_LEFT
-    curr_x = 73 if issues_str.startswith('1') else 70
-    for char in issues_str:
-        if char in GLYPHS:
-            g = GLYPHS[char]
-            paste_glyph(arr, 458, curr_x, g, np.array([234, 179, 8, 255], dtype=np.uint8), BG_LEFT)
-            curr_x += g.shape[1] + (3 if char == '1' else 6)
-
-    # 5. CONTRIBUTIONS: f"{contributions} (2025-26)"
-    contrib_str = f"{contributions} (2025-26)"
-    arr[558:577, 70:360] = BG_LEFT
-    curr_x = 70
-    for char in contrib_str:
-        if char in GLYPHS:
-            g = GLYPHS[char]
-            paste_glyph(arr, 558, curr_x, g, COLOR_LIGHTBLUE, BG_LEFT)
-            curr_x += g.shape[1] + (3 if char == '1' else (12 if char == ' ' else 6))
-
-    # 6. BIG STREAK: ORANGE (CURRENT STREAK) & PURPLE (LONGEST STREAK)
-    # Clear both digit regions (x: 915..1015)
-    arr[185:227, 915:1015] = BG_BOX
-    arr[370:412, 915:1015] = BG_BOX
-
-    # Current streak digits
-    c_str = str(current_streak)
-    if len(c_str) == 1:
-        c_str = f"0{c_str}"
-    d1 = int(c_str[-2])
-    d2 = int(c_str[-1])
-    paste_glyph(arr, 185, 922, make_big_digit(d1), COLOR_ORANGE, BG_BOX)
-    paste_glyph(arr, 185, 965, make_big_digit(d2), COLOR_ORANGE, BG_BOX)
-
-    # Longest streak digits
-    l_str = str(longest_streak)
-    if len(l_str) == 1:
-        l_str = f"0{l_str}"
-    ld1 = int(l_str[-2])
-    ld2 = int(l_str[-1])
-    paste_glyph(arr, 370, 922, make_big_digit(ld1), COLOR_PURPLE, BG_BOX)
-    paste_glyph(arr, 370, 965, make_big_digit(ld2), COLOR_PURPLE, BG_BOX)
-
-    # 7. SUBTEXT DATE UPDATE (e.g. "NOV 28")
-    # In streak_dates, e.g. "NOV 11 - NOV 28"
-    parts = streak_dates.split("-")
-    if len(parts) == 2:
-        end_part = parts[1].strip() # e.g. "NOV 28"
-        # Extract last 2 digits
-        end_digits = re.findall(r"\d+", end_part)
-        if end_digits:
-            day_num = end_digits[-1]
-            if len(day_num) == 1:
-                day_num = f"0{day_num}"
-            s_d1 = int(day_num[0])
-            s_d2 = int(day_num[1])
-            # Clear 2 digits in subtext (x: 1122..1156, y: 245..259)
-            arr[245:259, 1122:1158] = BG_BOX
-            paste_glyph(arr, 245, 1124, make_small_digit(s_d1), COLOR_SUBTEXT, BG_BOX)
-            paste_glyph(arr, 245, 1141, make_small_digit(s_d2), COLOR_SUBTEXT, BG_BOX)
-
-    # Save output
-    out_im = Image.fromarray(arr)
-    out_im.save(STATS_IMG_PATH)
-    print(f"Successfully updated {STATS_IMG_PATH}")
 
 if __name__ == "__main__":
     main()
