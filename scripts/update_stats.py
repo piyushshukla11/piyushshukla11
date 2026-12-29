@@ -2,7 +2,8 @@
 """Refreshes everything live on the profile: banner, pull request counters, quest log and save file.
 
 Runs daily in Actions. Pull requests are found automatically: a new one in any repository listed in
-ENGINES becomes a quest, and the list between the quest markers in README.md is rewritten to match.
+ENGINES becomes a quest, and the part between the quest markers in README.md is rewritten to match.
+The newest quests are always visible; clicking a repository's counter opens all of its quests.
 """
 
 import html
@@ -14,7 +15,7 @@ import urllib.request
 
 import make_banner
 from actors import heart, hero
-from pixel import CYAN, GAME, GOLD, GREEN, GREY, INK, LIME, ROOT, SLATE, SLOT, WHITE, WIDTH, new, save, text, window
+from pixel import BLUE, CYAN, DEEP, GAME, GOLD, GREEN, GREY, INK, LIME, ROOT, SLATE, SLOT, WHITE, WIDTH, new, save, text, window
 
 USERNAME = "piyushshukla11"
 ENGINES = [
@@ -26,23 +27,29 @@ ENGINES = [
 TITLES = {
     ("godot", 126486): "Fixed failing Android builds",
     ("godot", 126819): "Fix backspace in Android fields",
+    ("godot", 127006): "Fix emoji input on Android",
     ("terasology", 5419): "Fixed entity links after loading",
     ("terasology", 5420): "Fixed errors when Discord is off",
     ("terasology", 5421): "Fix chunk order for new regions",
     ("terasology", 5422): "Load the nearest chunks first",
 }
-MAX_QUESTS = 8  # the newest ones; the counters still count them all
+MAX_QUESTS = 5  # the newest ones; the counters still count them all and open the full lists
 MAX_CHARS = 34  # what fits on a quest line
 PER_LEVEL = 100  # one contribution = 1 XP
 README = ROOT / "README.md"
 RECORD = ROOT / "assets" / "best-streak.txt"
+LABELS = {  # what a quest says for each state of its pull request
+    "MERGED": ("COMPLETE", LIME),
+    "APPROVED": ("APPROVED", BLUE),
+    "OPEN": ("ACTIVE", GOLD),
+}
 START, END = "<!-- quests:start -->", "<!-- quests:end -->"
 
 
 def query():
     searches = "\n".join(
-        f"""{state}{i}: search(type: ISSUE, first: 50, query: "repo:{repo} author:{USERNAME} type:pr is:{state} sort:created-desc") {{
-          issueCount nodes {{ ... on PullRequest {{ number title state url }} }}
+        f"""{state}{i}: search(type: ISSUE, first: 100, query: "repo:{repo} author:{USERNAME} type:pr is:{state} sort:created-desc") {{
+          issueCount nodes {{ ... on PullRequest {{ number title state url createdAt reviewDecision milestone {{ title }} }} }}
         }}"""
         for i, (repo, _, _) in enumerate(ENGINES)
         for state in ("merged", "open")
@@ -107,67 +114,94 @@ def shorten(title):
 
 
 def find_quests(data):
-    """Merged and open pull requests, newest MAX_QUESTS, grouped by engine, oldest first."""
+    """Every merged and open pull request, grouped by engine, oldest first."""
     found = []
     for i, (_, engine, short) in enumerate(ENGINES):
         prs = {pr["number"]: pr for state in ("merged", "open") for pr in data[f"{state}{i}"]["nodes"]}
-        for number in sorted(prs, reverse=True)[:MAX_QUESTS]:
-            pr = prs[number]
-            what = TITLES.get((short, number)) or shorten(pr["title"])
-            found.append({"rank": i, "image": f"quest-{short}-{number}", "engine": engine, "number": number, "what": what, "state": pr["state"], "url": pr["url"]})
-    share = max(1, MAX_QUESTS // len(ENGINES))  # if there are too many, every engine keeps some
-    while len(found) > MAX_QUESTS:
-        sizes = [sum(q["rank"] == i for q in found) for i in range(len(ENGINES))]
-        most = max((i for i in range(len(ENGINES)) if sizes[i] > share), key=lambda i: sizes[i])
-        found.remove(min((q for q in found if q["rank"] == most), key=lambda q: q["number"]))
-    return sorted(found, key=lambda q: (q["rank"], q["number"]))
+        for number, pr in sorted(prs.items()):
+            found.append({
+                "short": short,
+                "image": f"quest-{short}-{number}",
+                "engine": engine,
+                "number": number,
+                "what": TITLES.get((short, number)) or shorten(pr["title"]),
+                "state": "APPROVED" if pr["state"] == "OPEN" and pr["reviewDecision"] == "APPROVED" else pr["state"],
+                "milestone": shorten((pr["milestone"] or {}).get("title", "")),
+                "url": pr["url"],
+                "created": pr["createdAt"],
+            })
+    return found
+
+
+def newest(quests):
+    """The newest MAX_QUESTS, in the order they came in."""
+    keep = sorted(quests, key=lambda q: q["created"], reverse=True)[:MAX_QUESTS]
+    return [q for q in quests if q in keep]
+
+
+def rows(quests):
+    lines = []
+    for q in quests:
+        alt = f"{q['engine'].title()} #{q['number']}: {q['what']} ({LABELS[q['state']][0].lower()}"
+        alt += f", milestone {q['milestone']})" if q["milestone"] else ")"
+        lines.append(f'  <a href="{html.escape(q["url"])}"><img src="./assets/game/{q["image"]}.png" alt="{html.escape(alt)}" width="100%"></a>')
+    return "\n".join(lines)
 
 
 def write_readme(quests):
     page = README.read_text(encoding="utf-8")
     if page.count(START) != 1 or page.count(END) != 1:
         raise RuntimeError("quest markers missing from README.md")
-    rows = "\n".join(
-        f'  <a href="{html.escape(q["url"])}"><img src="./assets/game/{q["image"]}.png" '
-        f'alt="{html.escape(q["engine"].title())} #{q["number"]}: {html.escape(q["what"])}" width="100%"></a>'
-        for q in quests
+    # GitHub turns a plain image into a link to its file, which would swallow the click. Inside <picture> it doesn't.
+    banners = "\n".join(
+        f'<details>\n<summary><picture><img src="./assets/game/count-{short}.png" '
+        f'alt="{engine.title()} pull requests: merged and open, counted daily. Click to see all of them." width="94%"></picture></summary>\n'
+        f'<p>\n{rows([q for q in quests if q["short"] == short])}\n</p>\n</details>'
+        for _, engine, short in ENGINES
     )
     head, rest = page.split(START)
     tail = rest.split(END)[1]
-    README.write_text(f"{head}{START}\n<p>\n{rows}\n</p>\n{END}{tail}", encoding="utf-8")
+    README.write_text(f"{head}{START}\n{banners}\n<br>\n<p>\n{rows(newest(quests))}\n</p>\n{END}{tail}", encoding="utf-8")
 
 
-def quest(name, engine, number, what, state):
-    label, color = {"MERGED": ("COMPLETE", LIME), "OPEN": ("ACTIVE", GOLD)}.get(state, ("CLOSED", GREY))
-    im, d = new(WIDTH, 36)
-    window(d, 0, 0, WIDTH, 36)
-    d.rectangle((9, 9, 26, 26), fill=INK)
-    d.rectangle((10, 10, 25, 25), fill=SLOT)
-    if state == "MERGED":
+def quest(name, engine, number, what, state, milestone=""):
+    label, color = LABELS[state]
+    height = 48 if milestone else 36
+    im, d = new(WIDTH, height)
+    window(d, 0, 0, WIDTH, height)
+    top = (height - 18) // 2
+    d.rectangle((9, top, 26, top + 17), fill=INK)
+    d.rectangle((10, top + 1, 25, top + 16), fill=SLOT)
+    if state in ("MERGED", "APPROVED"):
+        dark = GREEN if state == "MERGED" else DEEP
         for k in range(4):
-            d.rectangle((13 + k, 17 + k, 14 + k, 18 + k), fill=GREEN)
+            d.rectangle((13 + k, top + 8 + k, 14 + k, top + 9 + k), fill=dark)
         for k in range(6):
-            d.rectangle((16 + k, 20 - k, 17 + k, 21 - k), fill=LIME)
+            d.rectangle((16 + k, top + 11 - k, 17 + k, top + 12 - k), fill=color)
     else:
-        d.rectangle((16, 12, 19, 19), fill=color)
-        d.rectangle((16, 21, 19, 23), fill=color)
+        d.rectangle((16, top + 3, 19, top + 10), fill=color)
+        d.rectangle((16, top + 12, 19, top + 14), fill=color)
     text(d, 34, 8, engine, WHITE)
     text(d, 34 + len(engine) * 8 + 8, 8, f"#{number}", GREY)
     text(d, WIDTH - 10 - len(label) * 8, 8, label, color)
     text(d, 34, 21, what, CYAN)
+    if milestone:
+        text(d, 34, 33, "MILESTONE", GREY)
+        text(d, 34 + 10 * 8, 33, milestone, WHITE)
     save(im, name)
 
 
 def counter(name, engine, merged, opened):
-    im, d = new(156, 60)
-    window(d, 0, 0, 156, 60)
-    text(d, (156 - len(engine) * 8) // 2, 8, engine, WHITE)
-    for x, value, label, color in ((9, merged, "MERGED", LIME), (80, opened, "OPEN", GOLD)):
-        d.rectangle((x, 20, x + 66, 51), fill=INK)
-        d.rectangle((x + 1, 21, x + 65, 50), fill=SLOT)
+    im, d = new(WIDTH, 44)
+    window(d, 0, 0, WIDTH, 44)
+    text(d, 10, 9, engine, WHITE, big=True)
+    text(d, 10, 29, "CLICK FOR ALL PRS", GREY)
+    for x, value, label, color in ((176, merged, "MERGED", LIME), (245, opened, "OPEN", GOLD)):
+        d.rectangle((x, 6, x + 66, 37), fill=INK)
+        d.rectangle((x + 1, 7, x + 65, 36), fill=SLOT)
         digits = f"{value:02}"
-        text(d, x + 1 + (66 - len(digits) * 16) // 2, 23, digits, color, big=True)
-        text(d, x + 1 + (66 - len(label) * 8) // 2, 41, label, GREY)
+        text(d, x + 1 + (66 - len(digits) * 16) // 2, 9, digits, color, big=True)
+        text(d, x + 1 + (66 - len(label) * 8) // 2, 27, label, GREY)
     save(im, name)
 
 
@@ -206,7 +240,7 @@ def main():
     data = fetch(token)  # if this fails the job stops and yesterday's images stay up
     quests = find_quests(data)
     for q in quests:
-        quest(q["image"], q["engine"], q["number"], q["what"], q["state"])
+        quest(q["image"], q["engine"], q["number"], q["what"], q["state"], q["milestone"])
     keep = {f"{q['image']}.png" for q in quests}
     for old in GAME.glob("quest-*.png"):
         if old.name not in keep:

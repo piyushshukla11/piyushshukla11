@@ -14,20 +14,31 @@
 
 <img src="./assets/game/sign-quests.png" alt="Quest log: open-source engine contributions" width="100%">
 
-<p align="center">
-  <a href="https://github.com/godotengine/godot/pulls?q=is%3Apr+author%3Apiyushshukla11"><img src="./assets/game/count-godot.png" alt="Godot pull requests: merged and open, counted daily" width="49%"></a>
-  <a href="https://github.com/MovingBlocks/Terasology/pulls?q=is%3Apr+author%3Apiyushshukla11"><img src="./assets/game/count-terasology.png" alt="Terasology pull requests: merged and open, counted daily" width="49%"></a>
-</p>
-
 <!-- quests:start -->
+<details>
+<summary><picture><img src="./assets/game/count-godot.png" alt="Godot pull requests: merged and open, counted daily. Click to see all of them." width="94%"></picture></summary>
 <p>
-  <a href="https://github.com/godotengine/godot/pull/126486"><img src="./assets/game/quest-godot-126486.png" alt="Godot #126486: Fixed failing Android builds" width="100%"></a>
-  <a href="https://github.com/godotengine/godot/pull/126819"><img src="./assets/game/quest-godot-126819.png" alt="Godot #126819: Fix backspace in Android fields" width="100%"></a>
-  <a href="https://github.com/godotengine/godot/pull/127006"><img src="./assets/game/quest-godot-127006.png" alt="Godot #127006: Fix emoji input and deletion on.." width="100%"></a>
-  <a href="https://github.com/MovingBlocks/Terasology/pull/5419"><img src="./assets/game/quest-terasology-5419.png" alt="Terasology #5419: Fixed entity links after loading" width="100%"></a>
-  <a href="https://github.com/MovingBlocks/Terasology/pull/5420"><img src="./assets/game/quest-terasology-5420.png" alt="Terasology #5420: Fixed errors when Discord is off" width="100%"></a>
-  <a href="https://github.com/MovingBlocks/Terasology/pull/5421"><img src="./assets/game/quest-terasology-5421.png" alt="Terasology #5421: Fix chunk order for new regions" width="100%"></a>
-  <a href="https://github.com/MovingBlocks/Terasology/pull/5422"><img src="./assets/game/quest-terasology-5422.png" alt="Terasology #5422: Load the nearest chunks first" width="100%"></a>
+  <a href="https://github.com/godotengine/godot/pull/126486"><img src="./assets/game/quest-godot-126486.png" alt="Godot #126486: Fixed failing Android builds (complete, milestone 4.9)" width="100%"></a>
+  <a href="https://github.com/godotengine/godot/pull/126819"><img src="./assets/game/quest-godot-126819.png" alt="Godot #126819: Fix backspace in Android fields (approved, milestone 4.9)" width="100%"></a>
+  <a href="https://github.com/godotengine/godot/pull/127006"><img src="./assets/game/quest-godot-127006.png" alt="Godot #127006: Fix emoji input on Android (active)" width="100%"></a>
+</p>
+</details>
+<details>
+<summary><picture><img src="./assets/game/count-terasology.png" alt="Terasology pull requests: merged and open, counted daily. Click to see all of them." width="94%"></picture></summary>
+<p>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5419"><img src="./assets/game/quest-terasology-5419.png" alt="Terasology #5419: Fixed entity links after loading (complete)" width="100%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5420"><img src="./assets/game/quest-terasology-5420.png" alt="Terasology #5420: Fixed errors when Discord is off (complete)" width="100%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5421"><img src="./assets/game/quest-terasology-5421.png" alt="Terasology #5421: Fix chunk order for new regions (active)" width="100%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5422"><img src="./assets/game/quest-terasology-5422.png" alt="Terasology #5422: Load the nearest chunks first (active)" width="100%"></a>
+</p>
+</details>
+<br>
+<p>
+  <a href="https://github.com/godotengine/godot/pull/126486"><img src="./assets/game/quest-godot-126486.png" alt="Godot #126486: Fixed failing Android builds (complete, milestone 4.9)" width="100%"></a>
+  <a href="https://github.com/godotengine/godot/pull/126819"><img src="./assets/game/quest-godot-126819.png" alt="Godot #126819: Fix backspace in Android fields (approved, milestone 4.9)" width="100%"></a>
+  <a href="https://github.com/godotengine/godot/pull/127006"><img src="./assets/game/quest-godot-127006.png" alt="Godot #127006: Fix emoji input on Android (active)" width="100%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5421"><img src="./assets/game/quest-terasology-5421.png" alt="Terasology #5421: Fix chunk order for new regions (active)" width="100%"></a>
+  <a href="https://github.com/MovingBlocks/Terasology/pull/5422"><img src="./assets/game/quest-terasology-5422.png" alt="Terasology #5422: Load the nearest chunks first (active)" width="100%"></a>
 </p>
 <!-- quests:end -->
 
