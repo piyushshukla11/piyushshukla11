@@ -21,6 +21,7 @@
   <a href="https://github.com/godotengine/godot/pull/126486"><img src="./assets/game/quest-godot-126486.png" alt="Godot #126486: Fixed failing Android builds (complete, milestone 4.9)" width="100%"></a>
   <a href="https://github.com/godotengine/godot/pull/126819"><img src="./assets/game/quest-godot-126819.png" alt="Godot #126819: Fix backspace in Android fields (approved, milestone 4.9)" width="100%"></a>
   <a href="https://github.com/godotengine/godot/pull/127006"><img src="./assets/game/quest-godot-127006.png" alt="Godot #127006: Fix emoji input on Android (active)" width="100%"></a>
+  <a href="https://github.com/godotengine/godot/pull/127066"><img src="./assets/game/quest-godot-127066.png" alt="Godot #127066: Fix dropped characters when.. (active)" width="100%"></a>
 </p>
 </details>
 <details>
@@ -37,7 +38,7 @@
   <a href="https://github.com/godotengine/godot/pull/126486"><img src="./assets/game/quest-godot-126486.png" alt="Godot #126486: Fixed failing Android builds (complete, milestone 4.9)" width="100%"></a>
   <a href="https://github.com/godotengine/godot/pull/126819"><img src="./assets/game/quest-godot-126819.png" alt="Godot #126819: Fix backspace in Android fields (approved, milestone 4.9)" width="100%"></a>
   <a href="https://github.com/godotengine/godot/pull/127006"><img src="./assets/game/quest-godot-127006.png" alt="Godot #127006: Fix emoji input on Android (active)" width="100%"></a>
-  <a href="https://github.com/MovingBlocks/Terasology/pull/5421"><img src="./assets/game/quest-terasology-5421.png" alt="Terasology #5421: Fix chunk order for new regions (active)" width="100%"></a>
+  <a href="https://github.com/godotengine/godot/pull/127066"><img src="./assets/game/quest-godot-127066.png" alt="Godot #127066: Fix dropped characters when.. (active)" width="100%"></a>
   <a href="https://github.com/MovingBlocks/Terasology/pull/5422"><img src="./assets/game/quest-terasology-5422.png" alt="Terasology #5422: Load the nearest chunks first (active)" width="100%"></a>
 </p>
 <!-- quests:end -->
